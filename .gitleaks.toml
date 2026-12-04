@@ -1,0 +1,3 @@
+# Secret scanning config. Extends gitleaks' built-in rules (AWS keys, tokens, private keys...).
+[extend]
+useDefault = true

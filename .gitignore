@@ -1,0 +1,22 @@
+# Terraform state and plans can contain sensitive values: never commit them.
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan*
+.terraform/
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+# Real variable values stay local; only *.tfvars.example is committed.
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+# Local env / credentials
+.env
+.env.*
+*.pem
+*.key
+.aws/
