@@ -20,3 +20,6 @@ override.tf.json
 *.pem
 *.key
 .aws/
+
+# Backend settings include the account ID and profile name: keep local, commit the example.
+terraform/backend.hcl

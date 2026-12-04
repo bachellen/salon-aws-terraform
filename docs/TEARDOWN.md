@@ -3,7 +3,16 @@
 Destroy in the reverse order of creation. Each step needs an explicit `terraform destroy` confirmation.
 
 ## 1. Main environment (phases 2-7)
-_Filled in as the main configuration is built._
+Run in PowerShell from `C:\w\salon-aws-terraform\terraform` (quote `-flag=value` arguments):
+```powershell
+aws sso login --profile <profile>
+terraform plan -destroy "-out=destroy.tfplan"   # read the list: everything shown will be deleted
+terraform apply destroy.tfplan
+terraform state list                            # must print nothing
+```
+What disappears, by phase:
+- Phase 2 network: VPC, 6 subnets, Internet Gateway, **NAT gateway + Elastic IP** (billed hourly), route tables, NACLs, S3 endpoint.
+_Later phases are added here as they are built._
 
 ## 2. State bucket (phase 1) - only when everything else is gone
 The bucket has `prevent_destroy = true` and is versioned, so it is removed deliberately:
