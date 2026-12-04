@@ -57,3 +57,51 @@ variable "db_subnet_cidrs" {
   type        = list(string)
   default     = ["10.0.20.0/24", "10.0.21.0/24"]
 }
+
+# ---------- Security ----------
+variable "waf_rate_limit" {
+  description = "WAF: max requests per client IP per 5 minutes before blocking."
+  type        = number
+  default     = 500
+}
+
+# ---------- Database ----------
+variable "db_instance_class" {
+  type    = string
+  default = "db.t4g.small"
+}
+
+variable "db_allocated_storage_gb" {
+  type    = number
+  default = 20
+}
+
+variable "db_max_allocated_storage_gb" {
+  description = "Storage autoscaling ceiling."
+  type        = number
+  default     = 100
+}
+
+variable "db_multi_az" {
+  type    = bool
+  default = true
+}
+
+variable "db_backup_retention_days" {
+  description = "Automated backup / point-in-time recovery window (days)."
+  type        = number
+  default     = 7
+}
+
+variable "db_deletion_protection" {
+  description = "Set to false and apply before destroying the environment (see docs/TEARDOWN.md)."
+  type        = bool
+  default     = true
+}
+
+# ---------- Observability ----------
+variable "log_retention_days" {
+  description = "CloudWatch Logs retention for all log groups."
+  type        = number
+  default     = 30
+}

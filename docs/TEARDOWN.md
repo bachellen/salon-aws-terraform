@@ -6,12 +6,26 @@ Destroy in the reverse order of creation. Each step needs an explicit `terraform
 Run in PowerShell from `C:\w\salon-aws-terraform\terraform` (quote `-flag=value` arguments):
 ```powershell
 aws sso login --profile <profile>
+# a) RDS has deletion protection: turn it off first (add to terraform.tfvars, then apply)
+#    db_deletion_protection = false
+terraform plan "-out=unprotect.tfplan"          # must show only deletion_protection true -> false
+terraform apply unprotect.tfplan
+# b) destroy everything in the main configuration
 terraform plan -destroy "-out=destroy.tfplan"   # read the list: everything shown will be deleted
 terraform apply destroy.tfplan
 terraform state list                            # must print nothing
 ```
 What disappears, by phase:
 - Phase 2 network: VPC, 6 subnets, Internet Gateway, **NAT gateway + Elastic IP** (billed hourly), route tables, NACLs, S3 endpoint.
+- Phase 3 security and database: security groups, both WAF web ACLs, the Django secret (deleted
+  immediately, no recovery window), **RDS Multi-AZ** (billed hourly), its subnet and parameter groups,
+  the RDS log group.
+
+**Left behind on purpose by the database destroy (they keep costing storage until deleted):**
+- the final snapshot `salon-prod-db-final` (RDS > Snapshots > Manual);
+- retained automated backups (RDS > Automated backups > Retained), kept until their 7 days expire.
+Delete both when you are sure you do not need the data. The final snapshot name must not exist
+before the next destroy, or that destroy fails.
 _Later phases are added here as they are built._
 
 ## 2. State bucket (phase 1) - only when everything else is gone

@@ -7,6 +7,10 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 6.75" # >= 6.75, < 7.0
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.9" # ephemeral random_password (value never stored in state)
+    }
   }
 
   # Remote state in the bucket created by ./bootstrap. Settings come from backend.hcl:
