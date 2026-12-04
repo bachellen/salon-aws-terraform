@@ -1,6 +1,8 @@
 # Security groups: stateful firewalls attached to resources, CHAINED by group ID:
 #
-#   internet/CloudFront --80--> [alb-sg] --80--> [app-sg] --5432--> [db-sg]
+#   internet/CloudFront --443 (or 80)--> [alb-sg] --80--> [app-sg] --5432--> [db-sg]
+#
+# ALB -> app stays HTTP 80: TLS ends at the ALB and that hop never leaves the private subnets.
 #
 # Each tier accepts traffic only from the group in front of it, so even an address inside
 # the VPC cannot reach the database unless it is an app server. Stateful: return traffic
@@ -8,7 +10,7 @@
 
 resource "aws_security_group" "alb" {
   name        = "${var.name}-alb-sg"
-  description = "Application Load Balancer: HTTP from the internet (CloudFront)"
+  description = "Application Load Balancer: traffic from the internet (CloudFront)"
   vpc_id      = var.vpc_id
   tags        = { Name = "${var.name}-alb-sg" }
 }
@@ -31,9 +33,9 @@ resource "aws_security_group" "db" {
 # Open to the internet because CloudFront's addresses change. Future improvement: use the
 # AWS-managed prefix list "com.amazonaws.global.cloudfront.origin-facing" instead of 0.0.0.0/0
 # so only CloudFront can reach the ALB.
-resource "aws_vpc_security_group_ingress_rule" "alb_http_in" {
+resource "aws_vpc_security_group_ingress_rule" "alb_in" {
   security_group_id = aws_security_group.alb.id
-  description       = "HTTP from CloudFront / internet"
+  description       = var.alb_listener_port == 443 ? "HTTPS from CloudFront / internet" : "HTTP from CloudFront / internet"
   ip_protocol       = "tcp"
   from_port         = var.alb_listener_port
   to_port           = var.alb_listener_port

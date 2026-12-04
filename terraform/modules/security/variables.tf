@@ -8,9 +8,8 @@ variable "vpc_id" {
 }
 
 variable "alb_listener_port" {
-  description = "Port the ALB listens on. 80: CloudFront cannot use HTTPS to an origin with a self-signed certificate."
+  description = "Port the ALB accepts from CloudFront: 443 (HTTPS test) or 80 (HTTP fallback)."
   type        = number
-  default     = 80
 }
 
 variable "app_port" {

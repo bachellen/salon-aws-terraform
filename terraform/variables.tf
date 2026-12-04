@@ -59,6 +59,20 @@ variable "db_subnet_cidrs" {
 }
 
 # ---------- Security ----------
+variable "alb_listener_port" {
+  description = <<-EOT
+    Port the ALB accepts from CloudFront; drives the ALB listener, ALB security group and public NACL.
+    443 = HTTPS with a self-signed certificate imported into ACM (the test we run first).
+    80  = HTTP fallback if CloudFront refuses the self-signed origin certificate (documented limitation).
+  EOT
+  type        = number
+  default     = 443
+  validation {
+    condition     = contains([80, 443], var.alb_listener_port)
+    error_message = "alb_listener_port must be 80 or 443."
+  }
+}
+
 variable "waf_rate_limit" {
   description = "WAF: max requests per client IP per 5 minutes before blocking."
   type        = number

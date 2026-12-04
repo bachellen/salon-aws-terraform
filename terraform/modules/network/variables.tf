@@ -31,3 +31,8 @@ variable "app_subnet_cidrs" {
 variable "db_subnet_cidrs" {
   type = list(string)
 }
+
+variable "alb_listener_port" {
+  description = "Port opened to the internet in the public NACL for the ALB (443 or 80)."
+  type        = number
+}

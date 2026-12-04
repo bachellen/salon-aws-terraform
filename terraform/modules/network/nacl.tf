@@ -15,23 +15,14 @@ resource "aws_network_acl" "public" {
   subnet_ids = aws_subnet.public[*].id
   tags       = { Name = "${var.name}-nacl-public" }
 
-  # IN: HTTPS to the ALB from the internet / CloudFront.
+  # IN: the ALB listener port from the internet / CloudFront: 443 (HTTPS) or 80 (HTTP fallback).
   ingress {
     rule_no    = 100
     action     = "allow"
     protocol   = "tcp"
     cidr_block = "0.0.0.0/0"
-    from_port  = 443
-    to_port    = 443
-  }
-  # IN: HTTP to the ALB (CloudFront -> ALB uses HTTP: CloudFront rejects self-signed origin certs).
-  ingress {
-    rule_no    = 110
-    action     = "allow"
-    protocol   = "tcp"
-    cidr_block = "0.0.0.0/0"
-    from_port  = 80
-    to_port    = 80
+    from_port  = var.alb_listener_port
+    to_port    = var.alb_listener_port
   }
   # IN: return traffic for connections the NAT gateway opened to the internet.
   ingress {

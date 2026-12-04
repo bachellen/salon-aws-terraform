@@ -13,15 +13,17 @@ module "network" {
   public_subnet_cidrs = var.public_subnet_cidrs
   app_subnet_cidrs    = var.app_subnet_cidrs
   db_subnet_cidrs     = var.db_subnet_cidrs
+  alb_listener_port   = var.alb_listener_port
 }
 
 # Phase 3: chained security groups, WAF web ACLs (CloudFront + ALB), Django secret.
 module "security" {
   source = "./modules/security"
 
-  name           = local.name
-  vpc_id         = module.network.vpc_id
-  waf_rate_limit = var.waf_rate_limit
+  name              = local.name
+  vpc_id            = module.network.vpc_id
+  alb_listener_port = var.alb_listener_port
+  waf_rate_limit    = var.waf_rate_limit
 }
 
 # Phase 3: RDS PostgreSQL 17, Multi-AZ, encrypted, private, automated backups + PITR.
