@@ -20,7 +20,7 @@ variable "alb_dns_name" {
 }
 
 variable "alb_listener_port" {
-  description = "443: CloudFront -> ALB over HTTPS only. 80: over HTTP (fallback)."
+  description = "443: CloudFront -> ALB over HTTPS only. 80: over HTTP."
   type        = number
 }
 

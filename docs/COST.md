@@ -25,13 +25,13 @@ Calculator uses). Month = 730 hours. Traffic assumed small (one salon, 20-100 co
 ## Billed by the hour, whether used or not
 The **NAT gateway, RDS Multi-AZ, the ALB** (and the EC2 instances and public IPv4 addresses) cost
 about **$0.20 every hour** while they exist, even with zero traffic. Destroy the environment
-when not demonstrating it (see TEARDOWN.md); rebuilding takes about 20-30 minutes.
+when it is not in use (see TEARDOWN.md); rebuilding takes about 20-30 minutes.
 
 ## Notes
 - New AWS accounts may have Free Tier credits; check Billing and Cost Management > Credits.
   This estimate ignores credits.
 - CloudFront flat-rate **Free** plan (up to 3 per account) includes WAF with up to 5 rules and
-  1M requests / 100 GB a month; it could make the CloudFront web ACL cost $0. Decided in phase 5.
+  1M requests / 100 GB a month; it could make the CloudFront web ACL cost $0 in plan A.
 - Biggest savings if this were long-lived: Single-AZ RDS (-$24, but loses automatic failover),
   Reserved Instances / Savings Plans (~-30-40%).
 

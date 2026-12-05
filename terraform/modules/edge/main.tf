@@ -72,7 +72,7 @@ resource "aws_cloudfront_distribution" "this" {
       http_port  = 80
       https_port = 443
       # https-only: CloudFront validates the ALB certificate (needs a public CA).
-      # http-only:  the documented fallback when only a self-signed certificate exists.
+      # http-only:  when the listener port is 80.
       origin_protocol_policy = var.alb_listener_port == 443 ? "https-only" : "http-only"
       origin_ssl_protocols   = ["TLSv1.2"]
       origin_read_timeout    = 30

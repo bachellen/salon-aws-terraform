@@ -42,7 +42,7 @@ Each choice follows from the domain: small steady load, booking rule must hold, 
 | Decision | Chosen | Why | Rejected |
 |---|---|---|---|
 | API compute | EC2 t4g.small | Cheapest for a small steady load and shows every challenge item | Fargate (costs more), EKS ($73/month control plane), Lambda (Django must be reshaped) |
-| Database | RDS PostgreSQL | Transactions + exclusion constraints stop double booking; AWS runs backups and failover | MySQL (no exclusion constraints), Aurora (not needed), DynamoDB (weak for relations), DB on EC2 (we own backups) |
+| Database | RDS PostgreSQL | Transactions + exclusion constraints stop double booking; AWS runs backups and failover | MySQL (no exclusion constraints), Aurora (not needed), DynamoDB (weak for relations), database on EC2 (backups and failover become manual work) |
 | Availability | 2 zones, RDS Multi-AZ | Meets 99.9% and a 1 hour RTO | Multi-Region (too much for one salon) |
 | Front end | CloudFront + S3 (Plan A) | Static files need no server; CDN, HTTPS and WAF at the edge | |
 | Front end fallback | Own EC2 web tier (Plan B) | CloudFront blocked until account verification; challenge needs front end and API on separate compute | Nginx on the API servers (same compute) |
@@ -60,7 +60,7 @@ Each choice follows from the domain: small steady load, booking rule must hold, 
 | Switch | `enable_cloudfront = true` | `enable_cloudfront = false` |
 
 **Why Plan B.** On 2026-12-05 AWS refused new CloudFront resources until the account is verified
-(support takes about 24 hours). To keep the demo working, the front end runs on its **own compute**,
+(support takes about 24 hours). So that the application could go live without waiting, the front end runs on its **own compute**,
 separate from the API:
 - web subnets 10.0.30.0/24 and 10.0.31.0/24, with their own NACL and security group;
 - 2 x t2.micro in their own auto scaling group and target group;

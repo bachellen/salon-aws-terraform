@@ -68,8 +68,8 @@ variable "db_subnet_cidrs" {
 variable "alb_listener_port" {
   description = <<-EOT
     Port the ALB accepts from CloudFront; drives the ALB listener, ALB security group and public NACL.
-    443 = HTTPS with a self-signed certificate imported into ACM (the test we run first).
-    80  = HTTP fallback if CloudFront refuses the self-signed origin certificate (documented limitation).
+    443 = HTTPS with a self-signed certificate imported into ACM.
+    80  = HTTP.
   EOT
   type        = number
   default     = 443

@@ -57,7 +57,7 @@ AWS_PROFILE=<profile> TF_DIR=../salon-aws-terraform/terraform scripts/deploy-fro
 Plan B: the web servers pick up the new build at once (SSM Run Command) and re-sync every
 5 minutes. Plan A: the CloudFront cache is invalidated.
 
-## 6. Demo data
+## 6. Sample data
 Open a Session Manager shell on one **API** server (EC2 > Instances > Connect > Session Manager),
 then (bash):
 ```bash

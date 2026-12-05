@@ -2,7 +2,7 @@ locals {
   name = "${var.project}-${var.environment}" # prefix for resource names, e.g. salon-prod-vpc
 }
 
-# Phase 2: VPC, six subnets in two AZs (eight in plan B: + web tier), internet and NAT gateways,
+# VPC, six subnets in two AZs (eight with the plan B web tier), internet and NAT gateways,
 # routing, NACLs, S3 endpoint.
 module "network" {
   source = "./modules/network"
@@ -21,7 +21,7 @@ module "network" {
   web_subnet_cidrs   = var.web_subnet_cidrs
 }
 
-# Phase 3: chained security groups, WAF web ACLs (CloudFront + ALB), Django secret.
+# chained security groups, WAF web ACLs (CloudFront + ALB), Django secret.
 module "security" {
   source = "./modules/security"
 
@@ -32,7 +32,7 @@ module "security" {
   enable_cloudfront = var.enable_cloudfront
 }
 
-# Phase 3: RDS PostgreSQL 17, Multi-AZ, encrypted, private, automated backups + PITR.
+# RDS PostgreSQL 17, Multi-AZ, encrypted, private, automated backups + PITR.
 module "database" {
   source = "./modules/database"
 
@@ -48,7 +48,7 @@ module "database" {
   log_retention_days       = var.log_retention_days
 }
 
-# Phase 4: ALB (+ WAF), launch template, Auto Scaling group 2-4 x t4g.small, instance role.
+# ALB (+ WAF), launch template, Auto Scaling group of t4g.small (2, up to 4 when the vCPU quota allows), instance role.
 module "compute" {
   source = "./modules/compute"
 
@@ -109,7 +109,7 @@ module "web" {
   log_retention_days = var.log_retention_days
 }
 
-# Phase 5: private S3 bucket for the React build (read by CloudFront in plan A, by the web
+# private S3 bucket for the React build (read by CloudFront in plan A, by the web
 # tier in plan B).
 module "storage" {
   source             = "./modules/storage"
@@ -117,7 +117,7 @@ module "storage" {
   cloudfront_enabled = var.enable_cloudfront
 }
 
-# Phase 5: CloudFront (S3 + ALB origins), Origin Access Control, SPA function, WAF.
+# CloudFront (S3 + ALB origins), Origin Access Control, SPA function, WAF.
 # Not created in plan B (account not yet verified for CloudFront).
 module "edge" {
   source = "./modules/edge"
@@ -138,7 +138,7 @@ moved {
   to   = module.edge[0]
 }
 
-# Phase 6: CloudWatch alarms (no SNS: visible in the console) and a multi-Region CloudTrail
+# CloudWatch alarms (no SNS: visible in the console) and a multi-Region CloudTrail
 # to S3 + CloudWatch Logs. Backups are in the database (7 days + PITR) and storage (S3
 # versioning) modules.
 module "observability" {

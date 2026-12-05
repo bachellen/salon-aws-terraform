@@ -15,7 +15,7 @@ resource "aws_network_acl" "public" {
   subnet_ids = aws_subnet.public[*].id
   tags       = { Name = "${var.name}-nacl-public" }
 
-  # IN: the ALB listener port from the internet / CloudFront: 443 (HTTPS) or 80 (HTTP fallback).
+  # IN: the ALB listener port from the internet / CloudFront: 443 (HTTPS) or 80 (HTTP).
   ingress {
     rule_no    = 100
     action     = "allow"

@@ -8,7 +8,7 @@ variable "vpc_id" {
 }
 
 variable "alb_listener_port" {
-  description = "Port the ALB accepts from CloudFront: 443 (HTTPS test) or 80 (HTTP fallback)."
+  description = "Port the ALB accepts: 443 (HTTPS) or 80 (HTTP)."
   type        = number
 }
 

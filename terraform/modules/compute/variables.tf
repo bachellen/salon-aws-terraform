@@ -117,7 +117,7 @@ variable "django_secret_arn" {
 }
 
 variable "frontend_url" {
-  description = "Public origin for CSRF (Django admin), e.g. https://dxxxx.cloudfront.net. Set in phase 5."
+  description = "Public origin for CSRF (Django admin), e.g. https://dxxxx.cloudfront.net. Empty in plan B."
   type        = string
   default     = ""
 }

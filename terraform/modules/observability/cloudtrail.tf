@@ -1,5 +1,5 @@
 # CloudTrail: who did what, when, from where, for every AWS API call in the account.
-# One MULTI-REGION trail (catches activity in Regions we do not use, a common sign of misuse),
+# One MULTI-REGION trail (catches activity in unused Regions, a common sign of misuse),
 # management events (read + write), delivered to:
 #   - a private S3 bucket (long-term record, log file integrity validation on)
 #   - CloudWatch Logs (searchable with Logs Insights, 30-day retention)
@@ -20,7 +20,7 @@ locals {
 # ---------- S3 bucket for the trail ----------
 resource "aws_s3_bucket" "trail" {
   bucket = "${var.name}-cloudtrail-${local.account_id}"
-  # Demo environment: teardown deletes the logs too. A real account would keep audit logs
+  # Short-lived environment: teardown deletes the logs too. A long-lived account keeps audit logs
   # (no force_destroy, Object Lock, a separate log-archive account).
   force_destroy = true
 }

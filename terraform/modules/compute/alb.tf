@@ -41,7 +41,7 @@ resource "aws_lb_target_group" "app" {
   }
 }
 
-# Listener: HTTPS 443 with the imported certificate, or HTTP 80 (fallback).
+# Listener: HTTPS 443 with the imported certificate, or HTTP 80.
 resource "aws_lb_listener" "app" {
   load_balancer_arn = aws_lb.this.arn
   port              = var.alb_listener_port
