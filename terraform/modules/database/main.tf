@@ -17,9 +17,12 @@ resource "aws_db_parameter_group" "this" {
   description = "Salon PostgreSQL 17 settings"
 
   # Reject unencrypted client connections (the app connects with sslmode=require).
+  # RDS stores this static parameter as "pending-reboot"; declaring it avoids a perpetual diff.
+  # (1 is already the PostgreSQL 15+ default on RDS, so it is enforced from the first boot.)
   parameter {
-    name  = "rds.force_ssl"
-    value = "1"
+    name         = "rds.force_ssl"
+    value        = "1"
+    apply_method = "pending-reboot"
   }
   # Log statements slower than 1 second: visible in CloudWatch Logs.
   parameter {
