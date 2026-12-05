@@ -165,7 +165,7 @@ variable "app_repo_url" {
 variable "app_git_ref" {
   description = "Exact commit SHA of the application to deploy. Change it to roll out a new version."
   type        = string
-  default     = "24fa65949e85da8dab6c0ec3d10057b68728ed51"
+  default     = "9186416d889bfa00bb26a106ee9b454f39ce0215"
   validation {
     condition     = can(regex("^[0-9a-f]{40}$", var.app_git_ref))
     error_message = "Use a full 40-character commit SHA, so every instance runs exactly the same code."
