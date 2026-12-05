@@ -4,7 +4,7 @@ A Django API on auto scaling EC2, a React front end, and PostgreSQL on RDS, all 
 built with Terraform. Cost: about **$170-180 a month** as deployed (see [COST.md](COST.md)).
 
 The app is the open-source [Salon Appointment Booking Platform](https://github.com/bachellen/Salon-Appointment-Booking-Platform)
-(Django, DRF, JWT, PostgreSQL, React + Vite). Assumption: one salon, no real customer data.
+(Django, DRF, JWT, PostgreSQL, React + Vite). Assumption: one salon, no usage data.
 
 ## Domain analysis
 
