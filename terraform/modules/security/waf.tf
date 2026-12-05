@@ -23,7 +23,7 @@ locals {
 resource "aws_wafv2_web_acl" "this" {
   for_each = local.web_acls
 
-  name        = "${var.name}-waf-${each.key}"
+  name = "${var.name}-waf-${each.key}"
   # WAF descriptions allow only letters, digits, spaces and + = : # @ / - , . (no parentheses).
   description = "Managed rules plus per-IP rate limit for ${each.key}"
   scope       = each.value.scope
