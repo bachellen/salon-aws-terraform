@@ -1,6 +1,9 @@
-# Private S3 bucket for the React build (HTML, JS, CSS, images).
-# Nobody reads it directly: CloudFront fetches objects through Origin Access Control,
-# allowed by the bucket policy in the edge module (it needs the distribution ARN).
+# S3 bucket for the React build (HTML, JS, CSS, images).
+# PLAN A (cloudfront_enabled = true): private. CloudFront fetches objects through Origin Access
+#   Control, allowed by the bucket policy in the edge module (it needs the distribution ARN).
+# PLAN B (cloudfront_enabled = false, temporary while the account waits for CloudFront
+#   verification): still private. The separate web tier copies the build with its instance
+#   role (through the free S3 gateway endpoint, not the NAT) and Nginx serves it behind the ALB.
 
 data "aws_caller_identity" "current" {}
 
@@ -58,4 +61,34 @@ resource "aws_s3_bucket_lifecycle_configuration" "site" {
     }
   }
   depends_on = [aws_s3_bucket_versioning.site]
+}
+
+# PLAN B only: the edge module owns the bucket policy in plan A (it needs the distribution
+# ARN). Without CloudFront the policy here only refuses requests that are not over TLS;
+# read access comes from the web instance role's IAM policy (same account).
+data "aws_iam_policy_document" "tls_only" {
+  count = var.cloudfront_enabled ? 0 : 1
+
+  statement {
+    sid       = "DenyInsecureTransport"
+    effect    = "Deny"
+    actions   = ["s3:*"]
+    resources = [aws_s3_bucket.site.arn, "${aws_s3_bucket.site.arn}/*"]
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+    condition {
+      test     = "Bool"
+      variable = "aws:SecureTransport"
+      values   = ["false"]
+    }
+  }
+}
+
+resource "aws_s3_bucket_policy" "tls_only" {
+  count      = var.cloudfront_enabled ? 0 : 1
+  bucket     = aws_s3_bucket.site.id
+  policy     = data.aws_iam_policy_document.tls_only[0].json
+  depends_on = [aws_s3_bucket_public_access_block.site]
 }

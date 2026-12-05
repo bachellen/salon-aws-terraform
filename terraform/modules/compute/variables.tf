@@ -132,3 +132,15 @@ variable "log_retention_days" {
   type    = number
   default = 30
 }
+
+variable "web_target_group_arn" {
+  description = "PLAN B: target group of the separate web tier. The listener sends /api/* to the API servers and everything else there."
+  type        = string
+  default     = null
+}
+
+variable "route_pages_to_web" {
+  description = "PLAN B: true when web_target_group_arn is set (a plain bool, known at plan time)."
+  type        = bool
+  default     = false
+}

@@ -8,3 +8,9 @@ variable "noncurrent_version_days" {
   type        = number
   default     = 30
 }
+
+variable "cloudfront_enabled" {
+  description = "false (plan B): this module also writes the bucket policy (TLS only)."
+  type        = bool
+  default     = true
+}

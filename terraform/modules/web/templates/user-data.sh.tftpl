@@ -1,0 +1,31 @@
+#!/bin/bash
+# Web tier EC2 user data (runs once, as root, on first boot). Rendered by Terraform templatefile().
+# 1. install packages  2. write settings  3. clone the app at a pinned commit
+# 4. hand over to frontend/deploy/install.sh in the app repository
+set -euo pipefail
+exec > >(tee -a /var/log/salon-user-data.log) 2>&1
+echo "[user-data] web start $(date -Is)"
+
+# 1. Packages (Amazon Linux 2023 repositories, served from S3 through the gateway endpoint)
+dnf -y -q install nginx git amazon-cloudwatch-agent openssl
+
+# 2. Settings: bucket name and log prefix only. No secrets on these servers.
+install -d -m 755 /etc/salon
+cat > /etc/salon/web.env <<'ENV'
+AWS_DEFAULT_REGION=${region}
+SITE_BUCKET=${site_bucket}
+LOG_PREFIX=${log_prefix}
+ENV
+
+# 3. Deploy files at an exact commit (public repository, no credentials needed)
+install -d -m 755 /opt/salon
+rm -rf /opt/salon/app
+git init -q /opt/salon/app
+git -C /opt/salon/app remote add origin "${app_repo_url}"
+git -C /opt/salon/app fetch -q --depth 1 origin "${app_git_ref}"
+git -C /opt/salon/app checkout -q FETCH_HEAD
+echo "[user-data] app at $(git -C /opt/salon/app rev-parse HEAD)"
+
+# 4. Nginx config, first S3 sync, 5-minute sync timer, CloudWatch agent
+bash /opt/salon/app/frontend/deploy/install.sh
+echo "[user-data] web done $(date -Is)"

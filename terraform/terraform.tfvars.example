@@ -14,3 +14,7 @@ owner       = "your-name"
 # alb_certificate_arn = "arn:aws:acm:us-east-1:123456789012:certificate/..."
 # alb_listener_port   = 443   # set 80 if CloudFront rejects the self-signed origin certificate
 # app_git_ref         = "<40-char commit SHA of the app>"
+
+# PLAN B (temporary, AWS account not yet verified for CloudFront): no CloudFront; a separate web
+# tier (own ASG, t2.micro x2) serves the React build from the private bucket behind the ALB.
+# enable_cloudfront   = false

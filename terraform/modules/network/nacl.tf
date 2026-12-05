@@ -79,7 +79,7 @@ resource "aws_network_acl" "app" {
   subnet_ids = aws_subnet.app[*].id
   tags       = { Name = "${var.name}-nacl-app" }
 
-  # IN: HTTP (Nginx) only from the public subnets, where the ALB lives.
+  # IN: HTTPS (Nginx, self-signed) only from the public subnets, where the ALB lives.
   dynamic "ingress" {
     for_each = var.public_subnet_cidrs
     content {
@@ -87,8 +87,8 @@ resource "aws_network_acl" "app" {
       action     = "allow"
       protocol   = "tcp"
       cidr_block = ingress.value
-      from_port  = 80
-      to_port    = 80
+      from_port  = 443
+      to_port    = 443
     }
   }
   # IN: return traffic for connections the servers opened (AWS APIs, S3, RDS, internet).
@@ -188,6 +188,59 @@ resource "aws_network_acl" "db" {
       cidr_block = egress.value
       from_port  = 0
       to_port    = 0
+    }
+  }
+}
+
+# ---------------- Web tier (PLAN B only) ----------------
+# Like the app tier, but with NO path to the database subnets.
+resource "aws_network_acl" "web" {
+  count      = var.create_web_subnets ? 1 : 0
+  vpc_id     = aws_vpc.this.id
+  subnet_ids = aws_subnet.web[*].id
+  tags       = { Name = "${var.name}-nacl-web" }
+
+  # IN: HTTPS (Nginx, self-signed) only from the public subnets, where the ALB lives.
+  dynamic "ingress" {
+    for_each = var.public_subnet_cidrs
+    content {
+      rule_no    = 100 + ingress.key
+      action     = "allow"
+      protocol   = "tcp"
+      cidr_block = ingress.value
+      from_port  = 443
+      to_port    = 443
+    }
+  }
+  # IN: return traffic for connections the servers opened (S3, SSM, CloudWatch, packages).
+  ingress {
+    rule_no    = 110
+    action     = "allow"
+    protocol   = "tcp"
+    cidr_block = "0.0.0.0/0"
+    from_port  = local.ephemeral_from
+    to_port    = local.ephemeral_to
+  }
+
+  # OUT: HTTPS anywhere (S3, Systems Manager, CloudWatch, packages, GitHub).
+  egress {
+    rule_no    = 100
+    action     = "allow"
+    protocol   = "tcp"
+    cidr_block = "0.0.0.0/0"
+    from_port  = 443
+    to_port    = 443
+  }
+  # OUT: responses to the ALB (ephemeral ports) in the public subnets.
+  dynamic "egress" {
+    for_each = var.public_subnet_cidrs
+    content {
+      rule_no    = 120 + egress.key
+      action     = "allow"
+      protocol   = "tcp"
+      cidr_block = egress.value
+      from_port  = local.ephemeral_from
+      to_port    = local.ephemeral_to
     }
   }
 }

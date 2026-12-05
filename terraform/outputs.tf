@@ -10,6 +10,11 @@ output "app_subnet_ids" {
   value = module.network.app_subnet_ids
 }
 
+output "web_subnet_ids" {
+  description = "PLAN B: private web tier subnets. Empty in plan A."
+  value       = module.network.web_subnet_ids
+}
+
 output "db_subnet_ids" {
   value = module.network.db_subnet_ids
 }
@@ -58,11 +63,17 @@ output "site_bucket_name" {
 }
 
 output "cloudfront_distribution_id" {
-  description = "Used by scripts/deploy-frontend.sh for the cache invalidation."
-  value       = module.edge.distribution_id
+  description = "Used by scripts/deploy-frontend.sh for the cache invalidation. Empty in plan B."
+  value       = var.enable_cloudfront ? module.edge[0].distribution_id : ""
 }
+
 
 output "app_url" {
   description = "Public URL of the application."
-  value       = "https://${module.edge.domain_name}"
+  value       = var.enable_cloudfront ? "https://${module.edge[0].domain_name}" : "https://${module.compute.alb_dns_name}"
+}
+
+output "web_asg_name" {
+  description = "PLAN B: web tier Auto Scaling group (scripts/deploy-frontend.sh syncs it). Empty in plan A."
+  value       = var.enable_cloudfront ? "" : module.web[0].asg_name
 }

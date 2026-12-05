@@ -7,7 +7,7 @@ exec > >(tee -a /var/log/salon-user-data.log) 2>&1
 echo "[user-data] start $(date -Is)"
 
 # 1. Packages (Amazon Linux 2023 repositories, over HTTPS through the NAT gateway)
-dnf -y -q install python3.12 python3.12-pip nginx git amazon-cloudwatch-agent logrotate
+dnf -y -q install python3.12 python3.12-pip nginx git amazon-cloudwatch-agent logrotate openssl
 
 # 2. Settings for the app: hosts and ARNs only. Secrets are read at runtime from
 #    Secrets Manager by the instance role; nothing secret is written to disk.

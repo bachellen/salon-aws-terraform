@@ -83,6 +83,7 @@ resource "aws_autoscaling_group" "app" {
   desired_capacity    = var.desired_capacity
   target_group_arns   = [aws_lb_target_group.app.arn]
 
+
   # Replace instances that the ALB marks unhealthy, not only ones whose VM fails.
   health_check_type = "ELB"
   # Boot + package install + pip + migrations take a few minutes; don't judge before that.
@@ -94,13 +95,15 @@ resource "aws_autoscaling_group" "app" {
     version = aws_launch_template.app.latest_version
   }
 
-  # Rolling replacement whenever the launch template changes (new app_git_ref or AMI):
-  # new instances start first (max 200%), old ones leave only when new ones are healthy.
+  # Rolling replacement whenever the launch template changes (new app_git_ref or AMI), ONE
+  # instance at a time: the 8 vCPU account quota leaves no room to start a new instance first,
+  # so one old instance leaves, its replacement starts, and the other AZ keeps serving.
+  # With a higher quota: min 100 / max 200 (start new first, zero capacity loss).
   instance_refresh {
     strategy = "Rolling"
     preferences {
-      min_healthy_percentage = 100
-      max_healthy_percentage = 200
+      min_healthy_percentage = 50
+      max_healthy_percentage = 100
       instance_warmup        = 300
     }
   }

@@ -131,6 +131,44 @@ resource "aws_vpc_endpoint" "s3" {
   vpc_id            = aws_vpc.this.id
   service_name      = "com.amazonaws.${var.region}.s3"
   vpc_endpoint_type = "Gateway"
-  route_table_ids   = aws_route_table.app[*].id
-  tags              = { Name = "${var.name}-s3-endpoint" }
+  # App and (plan B) web route tables. Listed here only: a separate association resource
+  # for the same endpoint would fight with this list.
+  route_table_ids = concat(aws_route_table.app[*].id, aws_route_table.web[*].id)
+  tags            = { Name = "${var.name}-s3-endpoint" }
+}
+
+# ---------------- Web tier subnets (PLAN B only) ----------------
+# While CloudFront is unavailable, a separate web tier serves the React build. It gets its own
+# private subnets, route tables and NACL (nacl.tf), so it is isolated from the API and database
+# at the subnet level too, not only by security groups.
+locals {
+  web_azs = var.create_web_subnets ? var.azs : []
+}
+
+resource "aws_subnet" "web" {
+  count             = length(local.web_azs)
+  vpc_id            = aws_vpc.this.id
+  availability_zone = local.web_azs[count.index]
+  cidr_block        = var.web_subnet_cidrs[count.index]
+  tags              = { Name = "${var.name}-web-${local.web_azs[count.index]}", tier = "web" }
+}
+
+# One route table per AZ, default route to the (single) NAT gateway, like the app tier.
+resource "aws_route_table" "web" {
+  count  = length(local.web_azs)
+  vpc_id = aws_vpc.this.id
+  tags   = { Name = "${var.name}-rt-web-${local.web_azs[count.index]}" }
+}
+
+resource "aws_route" "web_default" {
+  count                  = length(local.web_azs)
+  route_table_id         = aws_route_table.web[count.index].id
+  destination_cidr_block = "0.0.0.0/0"
+  nat_gateway_id         = aws_nat_gateway.this[0].id
+}
+
+resource "aws_route_table_association" "web" {
+  count          = length(local.web_azs)
+  subnet_id      = aws_subnet.web[count.index].id
+  route_table_id = aws_route_table.web[count.index].id
 }

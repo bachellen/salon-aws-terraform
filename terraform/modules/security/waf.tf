@@ -12,12 +12,15 @@ locals {
     { name = "AWSManagedRulesKnownBadInputsRuleSet", priority = 30 },  # Log4j, Java deserialization...
   ]
 
-  web_acls = {
-    # Rate limit key: CloudFront sees the real client IP. The ALB only sees CloudFront's IPs,
-    # so there the client IP is read from the X-Forwarded-For header that CloudFront adds.
+  # Rate limit key: CloudFront sees the real client IP. Behind CloudFront the ALB only sees
+  # CloudFront's IPs, so there the client IP is read from the X-Forwarded-For header.
+  # Plan B (no CloudFront): browsers hit the ALB directly, so the source IP is the client and
+  # X-Forwarded-For must NOT be trusted (a client could forge it to dodge the limit).
+  all_web_acls = {
     cloudfront = { scope = "CLOUDFRONT", rate_key = "IP" }
-    alb        = { scope = "REGIONAL", rate_key = "FORWARDED_IP" }
+    alb        = { scope = "REGIONAL", rate_key = var.enable_cloudfront ? "FORWARDED_IP" : "IP" }
   }
+  web_acls = { for k, v in local.all_web_acls : k => v if var.enable_cloudfront || k != "cloudfront" }
 }
 
 resource "aws_wafv2_web_acl" "this" {

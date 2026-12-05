@@ -1,8 +1,12 @@
 # Security groups: stateful firewalls attached to resources, CHAINED by group ID:
 #
-#   internet/CloudFront --443 (or 80)--> [alb-sg] --80--> [app-sg] --5432--> [db-sg]
+#   internet/CloudFront --443 (or 80)--> [alb-sg] --443--> [app-sg] --5432--> [db-sg]
+#                                                 \--443--> [web-sg]   (plan B only: React build)
 #
-# ALB -> app stays HTTP 80: TLS ends at the ALB and that hop never leaves the private subnets.
+# ALB -> instances is HTTPS 443 too (encryption in transit end to end). Nginx on each instance
+# uses a self-signed certificate; the ALB encrypts to targets without validating them.
+# (The app-sg description below still says HTTP: changing a security group's description
+# forces Terraform to replace the group, which is not worth an outage.)
 #
 # Each tier accepts traffic only from the group in front of it, so even an address inside
 # the VPC cannot reach the database unless it is an app server. Stateful: return traffic
@@ -44,7 +48,7 @@ resource "aws_vpc_security_group_ingress_rule" "alb_in" {
 
 resource "aws_vpc_security_group_egress_rule" "alb_to_app" {
   security_group_id            = aws_security_group.alb.id
-  description                  = "Forward requests and health checks to app servers"
+  description                  = "Forward requests and health checks to app servers over HTTPS"
   ip_protocol                  = "tcp"
   from_port                    = var.app_port
   to_port                      = var.app_port
@@ -54,7 +58,7 @@ resource "aws_vpc_security_group_egress_rule" "alb_to_app" {
 # ---------- App servers ----------
 resource "aws_vpc_security_group_ingress_rule" "app_from_alb" {
   security_group_id            = aws_security_group.app.id
-  description                  = "HTTP from the ALB only"
+  description                  = "HTTPS from the ALB only"
   ip_protocol                  = "tcp"
   from_port                    = var.app_port
   to_port                      = var.app_port
@@ -88,4 +92,44 @@ resource "aws_vpc_security_group_ingress_rule" "db_from_app" {
   from_port                    = var.db_port
   to_port                      = var.db_port
   referenced_security_group_id = aws_security_group.app.id
+}
+
+# ---------- Web tier (plan B only: no CloudFront, Nginx serves the React build) ----------
+# Same pattern as the app servers, but no database access and nothing else inbound.
+resource "aws_security_group" "web" {
+  count       = var.enable_cloudfront ? 0 : 1
+  name        = "${var.name}-web-sg"
+  description = "Web tier: HTTPS from the ALB only"
+  vpc_id      = var.vpc_id
+  tags        = { Name = "${var.name}-web-sg" }
+}
+
+resource "aws_vpc_security_group_egress_rule" "alb_to_web" {
+  count                        = var.enable_cloudfront ? 0 : 1
+  security_group_id            = aws_security_group.alb.id
+  description                  = "Forward page requests and health checks to web servers over HTTPS"
+  ip_protocol                  = "tcp"
+  from_port                    = var.app_port
+  to_port                      = var.app_port
+  referenced_security_group_id = aws_security_group.web[0].id
+}
+
+resource "aws_vpc_security_group_ingress_rule" "web_from_alb" {
+  count                        = var.enable_cloudfront ? 0 : 1
+  security_group_id            = aws_security_group.web[0].id
+  description                  = "HTTPS from the ALB only"
+  ip_protocol                  = "tcp"
+  from_port                    = var.app_port
+  to_port                      = var.app_port
+  referenced_security_group_id = aws_security_group.alb.id
+}
+
+resource "aws_vpc_security_group_egress_rule" "web_https_out" {
+  count             = var.enable_cloudfront ? 0 : 1
+  security_group_id = aws_security_group.web[0].id
+  description       = "HTTPS out: SSM, CloudWatch, S3, packages, GitHub"
+  ip_protocol       = "tcp"
+  from_port         = 443
+  to_port           = 443
+  cidr_ipv4         = "0.0.0.0/0"
 }

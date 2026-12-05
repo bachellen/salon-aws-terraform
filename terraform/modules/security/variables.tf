@@ -13,9 +13,9 @@ variable "alb_listener_port" {
 }
 
 variable "app_port" {
-  description = "Port Nginx listens on in the app servers."
+  description = "HTTPS port Nginx listens on in the app and web servers (ALB -> instance hop)."
   type        = number
-  default     = 80
+  default     = 443
 }
 
 variable "db_port" {
@@ -27,4 +27,10 @@ variable "waf_rate_limit" {
   description = "Max requests per client IP in any 5-minute window before WAF blocks that IP."
   type        = number
   default     = 500
+}
+
+variable "enable_cloudfront" {
+  description = "false (plan B): no CloudFront web ACL, ALB rate limit by source IP, web tier security group."
+  type        = bool
+  default     = true
 }

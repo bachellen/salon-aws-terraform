@@ -52,6 +52,12 @@ variable "app_subnet_cidrs" {
   default     = ["10.0.10.0/24", "10.0.11.0/24"]
 }
 
+variable "web_subnet_cidrs" {
+  description = "PLAN B only: private web tier, one per AZ: the separate web Auto Scaling group."
+  type        = list(string)
+  default     = ["10.0.30.0/24", "10.0.31.0/24"]
+}
+
 variable "db_subnet_cidrs" {
   description = "Private database tier, one per AZ: RDS primary and standby. No internet route."
   type        = list(string)
@@ -136,9 +142,12 @@ variable "asg_desired_capacity" {
   default = 2
 }
 
+# Account quota: 8 vCPUs for standard instances. API t4g.small = 2 vCPUs each, web t2.micro =
+# 1 vCPU each: 2 API + 2 web = 6, leaving 2 for rolling deploys and AZ rebalancing. Each tier is
+# capped at 2 until the quota is raised (then max 4 and start-new-first refreshes).
 variable "asg_max_size" {
   type    = number
-  default = 4
+  default = 2
 }
 
 variable "asg_cpu_target_percent" {
@@ -156,15 +165,27 @@ variable "app_repo_url" {
 variable "app_git_ref" {
   description = "Exact commit SHA of the application to deploy. Change it to roll out a new version."
   type        = string
-  default     = "634c587a3c2ad1b6ebfde3ba022e0302de9b376d"
+  default     = "24fa65949e85da8dab6c0ec3d10057b68728ed51"
   validation {
     condition     = can(regex("^[0-9a-f]{40}$", var.app_git_ref))
     error_message = "Use a full 40-character commit SHA, so every instance runs exactly the same code."
   }
 }
 
+variable "enable_cloudfront" {
+  description = <<-EOT
+    true  = PLAN A: React on a PRIVATE bucket behind CloudFront (OAC), /api/* routed to the ALB.
+    false = PLAN B (temporary, while the AWS account waits for CloudFront verification):
+            no CloudFront. A separate web tier (its own Auto Scaling group) copies the React
+            build from the private bucket and Nginx serves it. The ALB sends /api/* to the API
+            servers and everything else to the web tier: one origin, https://<ALB>.
+  EOT
+  type        = bool
+  default     = true
+}
+
 variable "frontend_url" {
-  description = "https://<cloudfront domain> once phase 5 exists (Django admin CSRF). Empty before that."
+  description = "https://<cloudfront domain> once CloudFront exists (Django CORS/CSRF). Empty before that and in plan B."
   type        = string
   default     = ""
 }
@@ -174,4 +195,27 @@ variable "log_retention_days" {
   description = "CloudWatch Logs retention for all log groups."
   type        = number
   default     = 30
+}
+
+# ---------- Web tier (plan B only) ----------
+variable "web_instance_types" {
+  description = "Web tier instance types in order of preference (fallback when an AZ lacks capacity)."
+  type        = list(string)
+  default     = ["t2.micro", "t2.small"]
+}
+
+variable "web_asg_min_size" {
+  type    = number
+  default = 2
+}
+
+variable "web_asg_desired_capacity" {
+  type    = number
+  default = 2
+}
+
+variable "web_asg_max_size" {
+  description = "Capped at 2 by the 8 vCPU account quota (see asg_max_size)."
+  type        = number
+  default     = 2
 }
