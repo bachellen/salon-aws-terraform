@@ -9,7 +9,7 @@ This README grows with each build phase; the full architecture, decisions and de
 terraform/
   bootstrap/   S3 bucket for Terraform state (local state, run once)
   modules/     network, security, database, compute, storage, edge, observability
-docs/          cost estimate, teardown runbook, demo script, limitations
+docs/          architecture (docs/ARCHITECTURE.md), cost, teardown, diagrams
 ```
 
 ## Prerequisites
