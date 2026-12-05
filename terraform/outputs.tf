@@ -42,3 +42,12 @@ output "db_master_secret_arn" {
 output "django_secret_arn" {
   value = module.security.django_secret_arn
 }
+
+output "alb_dns_name" {
+  description = "Test directly: https://<this>/health (self-signed: curl -k)."
+  value       = module.compute.alb_dns_name
+}
+
+output "asg_name" {
+  value = module.compute.asg_name
+}

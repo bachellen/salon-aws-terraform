@@ -1,0 +1,39 @@
+#!/bin/bash
+# EC2 user data (runs once, as root, on first boot). Rendered by Terraform templatefile().
+# 1. install packages  2. write non-secret settings  3. clone the app at a pinned commit
+# 4. hand over to the app's own installer (backend/deploy/install.sh in the app repository)
+set -euo pipefail
+exec > >(tee -a /var/log/salon-user-data.log) 2>&1
+echo "[user-data] start $(date -Is)"
+
+# 1. Packages (Amazon Linux 2023 repositories, over HTTPS through the NAT gateway)
+dnf -y -q install python3.12 python3.12-pip nginx git amazon-cloudwatch-agent logrotate
+
+# 2. Settings for the app: hosts and ARNs only. Secrets are read at runtime from
+#    Secrets Manager by the instance role; nothing secret is written to disk.
+install -d -m 755 /etc/salon
+cat > /etc/salon/salon.env <<'ENV'
+AWS_DEFAULT_REGION=${region}
+DB_SECRET_ARN=${db_secret_arn}
+DB_HOST=${db_host}
+DB_PORT=${db_port}
+DB_NAME=${db_name}
+DB_SSLMODE=require
+DJANGO_SECRET_ARN=${django_secret_arn}
+ALLOWED_HOSTS=${allowed_hosts}
+FRONTEND_URL=${frontend_url}
+LOG_PREFIX=${log_prefix}
+ENV
+
+# 3. Application code at an exact commit (public repository, no credentials needed)
+install -d -m 755 /opt/salon
+rm -rf /opt/salon/app
+git init -q /opt/salon/app
+git -C /opt/salon/app remote add origin "${app_repo_url}"
+git -C /opt/salon/app fetch -q --depth 1 origin "${app_git_ref}"
+git -C /opt/salon/app checkout -q FETCH_HEAD
+echo "[user-data] app at $(git -C /opt/salon/app rev-parse HEAD)"
+
+# 4. Install and start (venv, pip, collectstatic, migrations, Nginx, systemd, CloudWatch agent)
+bash /opt/salon/app/backend/deploy/install.sh
+echo "[user-data] done $(date -Is)"

@@ -9,3 +9,8 @@ owner       = "your-name"
 # public_subnet_cidrs = ["10.0.0.0/24", "10.0.1.0/24"]
 # app_subnet_cidrs    = ["10.0.10.0/24", "10.0.11.0/24"]
 # db_subnet_cidrs     = ["10.0.20.0/24", "10.0.21.0/24"]
+
+# HTTPS test: ARN of the self-signed certificate imported into ACM (see README, phase 4).
+# alb_certificate_arn = "arn:aws:acm:us-east-1:123456789012:certificate/..."
+# alb_listener_port   = 443   # set 80 if CloudFront rejects the self-signed origin certificate
+# app_git_ref         = "<40-char commit SHA of the app>"

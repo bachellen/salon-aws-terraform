@@ -41,3 +41,33 @@ module "database" {
   deletion_protection      = var.db_deletion_protection
   log_retention_days       = var.log_retention_days
 }
+
+# Phase 4: ALB (+ WAF), launch template, Auto Scaling group 2-4 x t4g.small, instance role.
+module "compute" {
+  source = "./modules/compute"
+
+  name                  = local.name
+  region                = var.region
+  vpc_id                = module.network.vpc_id
+  public_subnet_ids     = module.network.public_subnet_ids
+  app_subnet_ids        = module.network.app_subnet_ids
+  alb_security_group_id = module.security.alb_security_group_id
+  app_security_group_id = module.security.app_security_group_id
+  alb_listener_port     = var.alb_listener_port
+  alb_certificate_arn   = var.alb_certificate_arn
+  waf_web_acl_arn       = module.security.waf_alb_web_acl_arn
+
+  instance_type      = var.instance_type
+  min_size           = var.asg_min_size
+  desired_capacity   = var.asg_desired_capacity
+  max_size           = var.asg_max_size
+  cpu_target_percent = var.asg_cpu_target_percent
+
+  app_repo_url       = var.app_repo_url
+  app_git_ref        = var.app_git_ref
+  db_host            = module.database.db_address
+  db_name            = module.database.db_name
+  db_secret_arn      = module.database.db_master_secret_arn
+  django_secret_arn  = module.security.django_secret_arn
+  log_retention_days = var.log_retention_days
+}

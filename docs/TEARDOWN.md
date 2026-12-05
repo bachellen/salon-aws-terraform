@@ -26,6 +26,15 @@ What disappears, by phase:
 - retained automated backups (RDS > Automated backups > Retained), kept until their 7 days expire.
 Delete both when you are sure you do not need the data. The final snapshot name must not exist
 before the next destroy, or that destroy fails.
+- Phase 4 compute: **ALB** (billed hourly) + listener + target group + WAF association, Auto Scaling
+  group (its **EC2 instances**, billed hourly, are terminated), launch template, instance role and
+  profile, app log groups (their logs are deleted).
+
+**Not managed by Terraform (created by hand for the HTTPS test), delete separately:**
+```powershell
+aws acm delete-certificate --profile <profile> --region us-east-1 --certificate-arn <alb_certificate_arn>
+```
+It is free, but delete it after the ALB is gone (ACM refuses while a listener uses it).
 _Later phases are added here as they are built._
 
 ## 2. State bucket (phase 1) - only when everything else is gone

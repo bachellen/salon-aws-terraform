@@ -73,6 +73,12 @@ variable "alb_listener_port" {
   }
 }
 
+variable "alb_certificate_arn" {
+  description = "ACM certificate for the ALB HTTPS listener (self-signed, imported). Needed when alb_listener_port = 443."
+  type        = string
+  default     = null
+}
+
 variable "waf_rate_limit" {
   description = "WAF: max requests per client IP per 5 minutes before blocking."
   type        = number
@@ -111,6 +117,50 @@ variable "db_deletion_protection" {
   description = "Set to false and apply before destroying the environment (see docs/TEARDOWN.md)."
   type        = bool
   default     = true
+}
+
+# ---------- Compute ----------
+variable "instance_type" {
+  description = "Graviton (ARM) burstable instance."
+  type        = string
+  default     = "t4g.small"
+}
+
+variable "asg_min_size" {
+  type    = number
+  default = 2
+}
+
+variable "asg_desired_capacity" {
+  type    = number
+  default = 2
+}
+
+variable "asg_max_size" {
+  type    = number
+  default = 4
+}
+
+variable "asg_cpu_target_percent" {
+  description = "Target tracking scaling: average CPU the group aims for."
+  type        = number
+  default     = 60
+}
+
+variable "app_repo_url" {
+  description = "Public Git repository of the application."
+  type        = string
+  default     = "https://github.com/bachellen/Salon-Appointment-Booking-Platform.git"
+}
+
+variable "app_git_ref" {
+  description = "Exact commit SHA of the application to deploy. Change it to roll out a new version."
+  type        = string
+  default     = "8fa07b2b35c8d1d8b94879d01c4c991c693214d2"
+  validation {
+    condition     = can(regex("^[0-9a-f]{40}$", var.app_git_ref))
+    error_message = "Use a full 40-character commit SHA, so every instance runs exactly the same code."
+  }
 }
 
 # ---------- Observability ----------
