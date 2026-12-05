@@ -6,6 +6,16 @@ built with Terraform. Cost: about **$170-180 a month** as deployed (see [COST.md
 The app is the open-source [Salon Appointment Booking Platform](https://github.com/bachellen/Salon-Appointment-Booking-Platform)
 (Django, DRF, JWT, PostgreSQL, React + Vite). Assumption: one salon, no usage data.
 
+## Diagrams
+
+**Plan B: EC2 web tier (deployed now)**
+
+![Plan B: EC2 web tier](architecture-plan-b-ec2-web.png)
+
+**Plan A: CloudFront (when the account is verified)**
+
+![Plan A: CloudFront](architecture-plan-a-cloudfront.png)
+
 ## Domain analysis
 
 | Aspect | What it means for the design |
@@ -59,10 +69,6 @@ separate from the API:
 
 When verification arrives, set `enable_cloudfront = true` and apply: the web tier is removed and
 CloudFront takes over.
-
-![Plan B: EC2 web tier (deployed)](architecture-plan-b-ec2-web.png)
-
-![Plan A: CloudFront](architecture-plan-a-cloudfront.png)
 
 ## How the requirements are met
 
