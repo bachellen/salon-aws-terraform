@@ -6,6 +6,40 @@ built with Terraform. Cost: about **$170-180 a month** as deployed (see [COST.md
 The app is the open-source [Salon Appointment Booking Platform](https://github.com/bachellen/Salon-Appointment-Booking-Platform)
 (Django, DRF, JWT, PostgreSQL, React + Vite). Assumption: one salon, no real customer data.
 
+## Domain analysis
+
+| Aspect | What it means for the design |
+|---|---|
+| Users | Customers book and cancel (up to 2 hours before); staff publish slots; admins manage services and bookings |
+| Core rule | Two customers must never get the same slot |
+| Data | Users, services, slots and bookings, all linked: relational, with transactions |
+| Files | None: the app has no uploads, so the only files are the React build |
+| Traffic | Small and mostly reads (browsing slots); peaks in evenings, weekends and before holidays |
+
+Where each part of the app runs:
+
+| App part | Runs on |
+|---|---|
+| React front end (static files) | Plan B: web servers fed from S3. Plan A: S3 + CloudFront |
+| Django REST API (Gunicorn behind Nginx) | EC2 auto scaling group in private subnets |
+| Login (JWT) | Inside the API; Django secret key in Secrets Manager |
+| Data | RDS PostgreSQL in private database subnets |
+
+## How the decisions were made
+
+Each choice follows from the domain: small steady load, booking rule must hold, short outages are tolerable.
+
+| Decision | Chosen | Why | Rejected |
+|---|---|---|---|
+| API compute | EC2 t4g.small | Cheapest for a small steady load and shows every challenge item | Fargate (costs more), EKS ($73/month control plane), Lambda (Django must be reshaped) |
+| Database | RDS PostgreSQL | Transactions + exclusion constraints stop double booking; AWS runs backups and failover | MySQL (no exclusion constraints), Aurora (not needed), DynamoDB (weak for relations), DB on EC2 (we own backups) |
+| Availability | 2 zones, RDS Multi-AZ | Meets 99.9% and a 1 hour RTO | Multi-Region (too much for one salon) |
+| Front end | CloudFront + S3 (Plan A) | Static files need no server; CDN, HTTPS and WAF at the edge | |
+| Front end fallback | Own EC2 web tier (Plan B) | CloudFront blocked until account verification; challenge needs front end and API on separate compute | Nginx on the API servers (same compute) |
+| NAT | One gateway | Saves about $33/month; an outage does not stop bookings | One per zone |
+| Backups | RDS point-in-time recovery, 7 days | Meets the 15 minute RPO with no extra tooling | AWS Backup (not needed yet) |
+| Admin access | SSM Session Manager | No SSH port open anywhere | Bastion host |
+
 ## Two plans
 
 | | Plan A: CloudFront (designed) | Plan B: EC2 web tier (**deployed now**) |
@@ -112,14 +146,3 @@ CloudTrail records API calls in every Region, to a private S3 bucket (kept 365 d
 
 `network`, `security`, `database`, `compute`, `storage`, `web` (Plan B), `edge` (Plan A),
 `observability`. Every change goes through `fmt`, `validate` and `plan` before apply.
-
-## Future improvements
-
-| Item | When |
-|---|---|
-| Back to Plan A (CloudFront) | Account verification arrives |
-| Max 4 instances per tier | vCPU quota raised to 16 |
-| Second NAT gateway | Availability needs tighten |
-| Custom domain and trusted certificate | A domain is available |
-| CI/CD for Terraform | More than one person changes infrastructure |
-| AWS Backup, cross-Region copies | A compliance policy requires it |

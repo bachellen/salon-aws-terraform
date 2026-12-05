@@ -34,9 +34,8 @@ resource "aws_security_group" "db" {
 }
 
 # ---------- ALB ----------
-# Open to the internet because CloudFront's addresses change. Future improvement: use the
-# AWS-managed prefix list "com.amazonaws.global.cloudfront.origin-facing" instead of 0.0.0.0/0
-# so only CloudFront can reach the ALB.
+# Open to the internet: in Plan B visitors reach the ALB directly, and in Plan A CloudFront's
+# addresses change. WAF on the ALB filters every request.
 resource "aws_vpc_security_group_ingress_rule" "alb_in" {
   security_group_id = aws_security_group.alb.id
   description       = var.alb_listener_port == 443 ? "HTTPS from CloudFront / internet" : "HTTP from CloudFront / internet"
