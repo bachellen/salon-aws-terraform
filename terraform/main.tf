@@ -138,6 +138,27 @@ moved {
   to   = module.edge[0]
 }
 
+# Phase 6: CloudWatch alarms (no SNS: visible in the console) and a multi-Region CloudTrail
+# to S3 + CloudWatch Logs. Backups are in the database (7 days + PITR) and storage (S3
+# versioning) modules.
+module "observability" {
+  source = "./modules/observability"
+
+  name           = local.name
+  alb_arn_suffix = module.compute.alb_arn_suffix
+  target_groups = merge(
+    { api = module.compute.target_group_arn_suffix },
+    var.enable_cloudfront ? {} : { web = module.web[0].target_group_arn_suffix },
+  )
+  asg_names = merge(
+    { api = module.compute.asg_name },
+    var.enable_cloudfront ? {} : { web = module.web[0].asg_name },
+  )
+  db_instance_id          = module.database.db_instance_id
+  db_allocated_storage_gb = var.db_allocated_storage_gb
+  log_retention_days      = var.log_retention_days
+}
+
 # The web subnets' S3 routes moved into the endpoint's own route_table_ids list (network module);
 # forget the old separate association resources without deleting the routes.
 removed {

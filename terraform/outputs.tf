@@ -77,3 +77,16 @@ output "web_asg_name" {
   description = "PLAN B: web tier Auto Scaling group (scripts/deploy-frontend.sh syncs it). Empty in plan A."
   value       = var.enable_cloudfront ? "" : module.web[0].asg_name
 }
+
+output "alarm_names" {
+  description = "CloudWatch alarms (CloudWatch > Alarms)."
+  value       = module.observability.alarm_names
+}
+
+output "cloudtrail_bucket" {
+  value = module.observability.cloudtrail_bucket
+}
+
+output "cloudtrail_log_group" {
+  value = module.observability.cloudtrail_log_group
+}
