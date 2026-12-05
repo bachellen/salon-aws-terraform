@@ -51,3 +51,18 @@ output "alb_dns_name" {
 output "asg_name" {
   value = module.compute.asg_name
 }
+
+output "site_bucket_name" {
+  description = "Used by scripts/deploy-frontend.sh in the app repository."
+  value       = module.storage.site_bucket_name
+}
+
+output "cloudfront_distribution_id" {
+  description = "Used by scripts/deploy-frontend.sh for the cache invalidation."
+  value       = module.edge.distribution_id
+}
+
+output "app_url" {
+  description = "Public URL of the application."
+  value       = "https://${module.edge.domain_name}"
+}

@@ -63,11 +63,33 @@ module "compute" {
   max_size           = var.asg_max_size
   cpu_target_percent = var.asg_cpu_target_percent
 
-  app_repo_url       = var.app_repo_url
-  app_git_ref        = var.app_git_ref
-  db_host            = module.database.db_address
-  db_name            = module.database.db_name
-  db_secret_arn      = module.database.db_master_secret_arn
-  django_secret_arn  = module.security.django_secret_arn
+  app_repo_url      = var.app_repo_url
+  app_git_ref       = var.app_git_ref
+  db_host           = module.database.db_address
+  db_name           = module.database.db_name
+  db_secret_arn     = module.database.db_master_secret_arn
+  django_secret_arn = module.security.django_secret_arn
+  # Set after phase 5 creates CloudFront (it cannot be wired directly: CloudFront depends on
+  # the ALB, so the ALB's instances cannot depend on CloudFront). Used for Django admin CSRF.
+  frontend_url       = var.frontend_url
   log_retention_days = var.log_retention_days
+}
+
+# Phase 5: private S3 bucket for the React build.
+module "storage" {
+  source = "./modules/storage"
+  name   = local.name
+}
+
+# Phase 5: CloudFront (S3 + ALB origins), Origin Access Control, SPA function, WAF.
+module "edge" {
+  source = "./modules/edge"
+
+  name                             = local.name
+  site_bucket_name                 = module.storage.site_bucket_name
+  site_bucket_arn                  = module.storage.site_bucket_arn
+  site_bucket_regional_domain_name = module.storage.site_bucket_regional_domain_name
+  alb_dns_name                     = module.compute.alb_dns_name
+  alb_listener_port                = var.alb_listener_port
+  waf_web_acl_arn                  = module.security.waf_cloudfront_web_acl_arn
 }

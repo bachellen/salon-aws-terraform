@@ -163,6 +163,12 @@ variable "app_git_ref" {
   }
 }
 
+variable "frontend_url" {
+  description = "https://<cloudfront domain> once phase 5 exists (Django admin CSRF). Empty before that."
+  type        = string
+  default     = ""
+}
+
 # ---------- Observability ----------
 variable "log_retention_days" {
   description = "CloudWatch Logs retention for all log groups."

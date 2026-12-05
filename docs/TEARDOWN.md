@@ -30,6 +30,10 @@ before the next destroy, or that destroy fails.
   group (its **EC2 instances**, billed hourly, are terminated), launch template, instance role and
   profile, app log groups (their logs are deleted).
 
+- Phase 5 storage and edge: CloudFront distribution (Terraform disables it, then deletes it;
+  this can take 5-15 minutes), SPA function, Origin Access Control, the site bucket **with its
+  objects** (`force_destroy`: the React build is re-creatable from git).
+
 **Not managed by Terraform (created by hand for the HTTPS test), delete separately:**
 ```powershell
 aws acm delete-certificate --profile <profile> --region us-east-1 --certificate-arn <alb_certificate_arn>
